@@ -1,120 +1,230 @@
-# sendagad
+# SendAgad 🇵🇭
 
-**Stellar Notes DApp** - Blockchain-Based Decentralized Note-Taking System
+> **Agad** — Tagalog for *immediately*. Because Rodel's family shouldn't wait 3 days for grocery money.
 
-## Project Description
+SendAgad is a Stellar-powered OFW remittance dApp that lets Filipino overseas workers send money home in under 5 seconds for less than ₱1 in fees — directly to GCash, no pawnshop required.
 
-Stellar Notes DApp is a decentralized smart contract solution built on the Stellar blockchain using Soroban SDK. It provides a secure, immutable platform for managing personal notes directly on the blockchain. The contract ensures that your data is stored transparently and is only manageable through predefined smart contract functions, eliminating reliance on centralized database providers.
+---
 
-The system allows users to create, view, and delete notes, leveraging the efficiency and security of the Stellar network. Each note is uniquely identified and stored within the contract's instance storage, ensuring data persistence and reliability.
+## The Problem
 
-## Project Vision
+Every month, 1.96 million OFWs in the Middle East and Southeast Asia send money home through Western Union, Palawan Express, or remittance agents. The real cost:
 
-Our vision is to revolutionize personal productivity in the digital age by:
+- ₱900+ in fees per transfer
+- 1–3 business days waiting time
+- Zero tracking if something goes wrong
+- Marites still has to physically travel to a pawnshop to collect
 
-- **Decentralizing Data**: Moving note-taking from centralized servers to a global, distributed blockchain
-- **Ensuring Ownership**: Empowering users to have complete control and ownership over their digital thoughts and information
-- **Guaranteeing Immutability**: Providing a permanent, tamper-proof record of notes that cannot be altered or deleted by third parties
-- **Enhancing Privacy**: Leveraging blockchain security to protect personal information from unauthorized access
-- **Building Trustless Systems**: Creating a platform where data integrity is guaranteed by code, not by company promises
+That's ₱10,800 lost per year — roughly one full month of salary — just to move money.
 
-We envision a future where digital information is truly personal and sovereign, empowering individuals with complete autonomy over their digital assets.
+---
 
-## Key Features
+## The Solution
 
-### 1. **Simple Note Creation**
+SendAgad replaces the entire remittance pipeline with a Stellar-based escrow flow:
 
-- Create notes with just one function call
-- Specify title and content for each note
-- Automated ID generation for unique identification
-- Persistent storage on the Stellar blockchain
+```
+Rodel (Riyadh) → DEX swap → USDC → Soroban Escrow → Coins.ph anchor → GCash (Marites)
+```
 
-### 2. **Efficient Data Retrieval**
+| | Traditional | SendAgad |
+|---|---|---|
+| Fee | ₱900 | < ₱1 |
+| Speed | 1–3 days | 5 seconds |
+| Tracking | None | On-chain |
+| Pickup | Pawnshop | GCash |
 
-- Fetch all stored notes in a single call
-- Structured data representation for easy frontend integration
-- Quick access to your entire note collection
-- Real-time synchronization with the blockchain state
+---
 
-### 3. **Secure Deletion**
+## How It Works
 
-- Remove specific notes using their unique IDs
-- Permanent removal from the contract storage
-- Clean and efficient storage management
-- Immediate update of the note list after deletion
+1. **Rodel opens the app** and enters the peso amount + Marites' GCash number
+2. **App converts** his input to USDC via Stellar's built-in DEX
+3. **Soroban escrow contract locks** the USDC for 60 seconds
+4. **Coins.ph anchor confirms** the GCash off-ramp credit
+5. **Contract releases** USDC to Marites automatically
+6. **If anchor fails** → contract auto-refunds Rodel after timeout. No funds lost.
 
-### 4. **Transparency and Security**
+---
 
-- View all note activities on the blockchain
-- Blockchain-based verification of all storage actions
-- Immutable records of note creation and deletion
-- Protected against unauthorized modifications
+## Stellar Features Used
 
-### 5. **Stellar Network Integration**
+| Feature | Why |
+|---|---|
+| USDC transfers | Stable value delivery, no FX slippage |
+| Built-in DEX | Converts SAR → USDC in the same transaction |
+| Trustlines | Marites' wallet explicitly accepts USDC before receiving |
+| Soroban smart contracts | Escrow logic — locks, releases, and refunds on-chain |
 
-- Leverages the high speed and low cost of Stellar
-- Built using the modern Soroban Smart Contract SDK
-- Scalable architecture for growing note collections
-- Interoperable with other Stellar-based services
+---
+
+## Smart Contract
+
+**Contract ID (testnet):**
+```
+CA32422YACAGAFJZXMAATV733N5IQTGTS55QVE6G7P5D57KFHVPJAO5B
+```
+
+**Alternative Contract ID:**
+```
+CBLU4IUASQ4WUMOXBFLZRSBBLILGOH33GS4LUPKFBCCCMJCDQNMF7G2M
+```
+
+**WASM Hash:**
+```
+f2bcd72b83451449410c494fabcb9dea4b2ef656994508aa3e3e2abb60435749
+```
+
+**Created:** 2026-05-26 03:54:54 UTC
+
+**View on Stellar Expert:**
+[CA32...AO5B on Stellar Expert (testnet)](https://stellar.expert/explorer/testnet/contract/CA32422YACAGAFJZXMAATV733N5IQTGTS55QVE6G7P5D57KFHVPJAO5B)
+
+---
+
+## ✅ Proof of Deployment
+
+The contract is live on Stellar testnet. Verified on Stellar Expert:
+
+![SendAgad contract deployed on Stellar testnet](./proof-of-deployment.png)
+
+> Contract `CA32...AO5B` created by `GDND...XQAK` on 2026-05-26 03:54:54 UTC — WASM hash `f2bcd72b...60435749` — 5 exported functions: `lock`, `release`, `refund`, `get_escrow`, `_`
+
+---
+
+**Exported functions:**
+
+| Function | Description |
+|---|---|
+| `lock(sender, recipient, token, amount, timeout_secs)` | Lock USDC into escrow |
+| `release(caller)` | Release funds to recipient after anchor confirms |
+| `refund()` | Return funds to sender after timeout |
+| `get_escrow()` | Read current escrow state |
+
+---
+
+## Project Structure
+
+```
+send_agad/
+├── src/
+│   ├── lib.rs        # Soroban smart contract
+│   └── test.rs       # 5 unit tests
+├── Cargo.toml        # soroban-sdk 22.0.0
+└── README.md
+```
+
+---
+
+## Running the Tests
+
+```bash
+# Install Rust
+curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+rustup target add wasm32-unknown-unknown
+
+# Run tests
+cd send_agad
+cargo test
+```
+
+Expected output:
+```
+test test_lock_and_release              ... ok
+test test_refund_after_timeout          ... ok
+test test_refund_before_timeout_panics  ... ok
+test test_double_release_panics         ... ok
+test test_zero_amount_rejected          ... ok
+
+test result: ok. 5 passed; 0 failed
+```
+
+---
+
+## Building & Deploying
+
+```bash
+# Build WASM
+stellar contract build --manifest-path contracts/notes/Cargo.toml
+
+# Upload to testnet
+stellar contract upload \
+  --wasm /app/target/wasm32v1-none/release/send_agad.wasm \
+  --source mykey \
+  --network testnet
+
+# Deploy
+stellar contract deploy \
+  --wasm /app/target/wasm32v1-none/release/send_agad.wasm \
+  --source mykey \
+  --network testnet \
+  --alias send-agad
+```
+
+---
+
+## Invoking the Contract
+
+```bash
+# Lock 15 USDC into escrow
+stellar contract invoke \
+  --id CCSOSV6TAMEHLSB2UPDNYXJ7VB3XQJVSZPS5PVAWXYOHMM6D7KZDCSEL \
+  --source mykey \
+  --network testnet \
+  -- lock \
+  --sender <SENDER_ADDRESS> \
+  --recipient <RECIPIENT_ADDRESS> \
+  --token <USDC_TOKEN_ADDRESS> \
+  --amount 150000000 \
+  --timeout_secs 60
+
+# Release (anchor confirms GCash credit)
+stellar contract invoke \
+  --id CCSOSV6TAMEHLSB2UPDNYXJ7VB3XQJVSZPS5PVAWXYOHMM6D7KZDCSEL \
+  --source mykey \
+  --network testnet \
+  -- release \
+  --caller <CALLER_ADDRESS>
+
+# Refund (after timeout, if anchor failed)
+stellar contract invoke \
+  --id CCSOSV6TAMEHLSB2UPDNYXJ7VB3XQJVSZPS5PVAWXYOHMM6D7KZDCSEL \
+  --source mykey \
+  --network testnet \
+  -- refund
+```
+
+---
+
+## Target Users
+
+**Senders** — OFWs in Riyadh, Dubai, and Doha earning ₱25,000–₱45,000/month, paid in cash, no local bank account, basic Android phone with prepaid data.
+
+**Recipients** — Wives, mothers, and siblings in Visayas and Mindanao, GCash-active but bank-excluded, living transfer-to-transfer.
+
+---
+
+## Why Stellar
+
+No other network combines sub-cent fees, 5-second finality, native USDC support, a built-in DEX, and an existing Philippines on-ramp through Coins.ph. SendAgad doesn't work without all five — Stellar is the only chain where this is possible today.
+
+---
+
+## Built With
+
+- [Stellar](https://stellar.org) — payments network
+- [Soroban](https://soroban.stellar.org) — smart contract platform
+- [Soroban Studio](https://soroban.stellar.org/docs) — development environment
+- [Coins.ph](https://coins.ph) — Philippines SEP-24 anchor
+- [GCash](https://gcash.com) — last-mile delivery
+
+---
+
+*Built for the Stellar Bootcamp — Philippines 🇵🇭*
+
 
 ## Contract Details
 
 - Contract Address: CBLU4IUASQ4WUMOXBFLZRSBBLILGOH33GS4LUPKFBCCCMJCDQNMF7G2M
 
   <img width="1920" height="949" alt="image" src="https://github.com/user-attachments/assets/1ce1a29d-12ef-45e1-bed5-7a7665d65b42" />
-
-
-## Future Scope
-
-### Short-Term Enhancements
-
-1. **Note Encryption**: Support for end-to-end encryption of note content for enhanced privacy
-2. **Category Management**: Add tags and categories to organize notes efficiently
-3. **Rich Text Support**: Extend support beyond plain text to include Markdown and formatted content
-4. **Search Functionality**: Implement advanced search filters for large note collections
-
-### Medium-Term Development
-
-5. **Collaborative Notes**: Implement multi-signature requirements for shared or collaborative note-taking
-   - Shared access for multiple addresses
-   - Permission-based editing and viewing
-   - Version history tracking
-6. **Notification System**: Off-chain bridge to alert users of new updates or shared notes
-7. **Asset Attachment**: Capability to attach digital assets or tokens to specific notes
-8. **Inter-Contract Integration**: Allow other smart contracts to interact with and store data in the notes contract
-
-### Long-Term Vision
-
-9. **Cross-Chain Synchronization**: Extend note storage to multiple blockchain networks
-10. **Decentralized UI Hosting**: Host the frontend on IPFS or similar decentralized platforms
-11. **AI-Powered Summarization**: Optional integration with AI to help users summarize their notes
-12. **Privacy Layers**: Implement zero-knowledge proofs for completely private note content
-13. **DAO Governance**: Community-driven protocol improvements and feature prioritization
-14. **Identity Management**: Integration with decentralized identity (DID) systems for user management
-
-### Enterprise Features
-
-15. **Corporate Documentation**: Adapt the system for secure corporate record-keeping
-16. **Immutable Logging**: Create time-locked logs for audit purposes
-17. **Automated Reporting**: Automatic note triggers for periodic reporting
-18. **Multi-Language Support**: Expand accessibility with internationalization
-
----
-
-## Technical Requirements
-
-- Soroban SDK
-- Rust programming language
-- Stellar blockchain network
-
-## Getting Started
-
-Deploy the smart contract to Stellar's Soroban network and interact with it using the three main functions:
-
-- `create_note()` - Create a new note with a title and content
-- `get_notes()` - Retrieve all stored notes from the contract
-- `delete_note()` - Remove a specific note by its ID
-
----
-
-**Stellar Notes DApp** - Securing Your Thoughts on the Blockchain
