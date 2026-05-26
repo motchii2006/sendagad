@@ -1,4 +1,4 @@
-# Stellar Notes DApp
+# sendagad
 
 **Stellar Notes DApp** - Blockchain-Based Decentralized Note-Taking System
 
