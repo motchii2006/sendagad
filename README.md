@@ -60,7 +60,9 @@ We envision a future where digital information is truly personal and sovereign, 
 ## Contract Details
 
 - Contract Address: CBLU4IUASQ4WUMOXBFLZRSBBLILGOH33GS4LUPKFBCCCMJCDQNMF7G2M
-  (Screenshot has been removed)
+
+  <img width="1920" height="949" alt="image" src="https://github.com/user-attachments/assets/1ce1a29d-12ef-45e1-bed5-7a7665d65b42" />
+
 
 ## Future Scope
 
